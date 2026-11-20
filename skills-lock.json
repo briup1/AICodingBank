@@ -1,6 +1,17 @@
 {
   "version": 1,
   "skills": {
+    "startup-validator": {
+      "source": "NeverSight/learn-skills.dev",
+      "sourceType": "github",
+      "ref": "20a49fb5c9f3ffea839b30835cd6be0118c8a543",
+      "skillPath": "data/skills-md/alpoxdev/hypercore/startup-validator/SKILL.md",
+      "computedHash": "0ee0abbbf91beab88d0e28a14436f05b309eec5cf8eac89c5ae9e46438e4fb2f",
+      "capability": "使用 Thiel 七问、Mom Test、精益画布等框架分析创业想法、识别风险并制定验证路线",
+      "boundary": "上游镜像，未做真实创业验证，不安装个人宿主；评分为启发式判断而非市场证据；原文依赖特定子代理、工具及输出路径，须适配当前宿主和授权边界",
+      "tags": ["研究", "规划"],
+      "verified": ""
+    },
     "ai-learning-coach-skill": {
       "source": "YNDSlll/ai-learning-coach-skill",
       "sourceType": "github",

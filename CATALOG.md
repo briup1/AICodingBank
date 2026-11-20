@@ -1,6 +1,6 @@
 # Skill 总目录（install.py 自动生成，勿手改）
 
-共 90 个 · 已验证 63 · 待验证 27
+共 91 个 · 已验证 63 · 待验证 28
 
 想看深度使用经验 → wiki entity 页；想改行为 → SKILL.md；本目录只回答“它能干什么、边界在哪”。
 
@@ -238,6 +238,8 @@
   边界：不用于普通文档摘要，也不接受非官方资料作为核心依据
 - **research**（第三方·mattpocock/skills·已验证 2026-08-23）— 对着高可信一手资料做调研，结论落盘为 repo 里的 markdown
   边界：需要网络访问；不做观点创作
+- **startup-validator**（第三方·NeverSight/learn-skills.dev@20a49fb5c9f3ffea839b30835cd6be0118c8a543·**待验证（未安装）**）— 使用 Thiel 七问、Mom Test、精益画布等框架分析创业想法、识别风险并制定验证路线
+  边界：上游镜像，未做真实创业验证，不安装个人宿主；评分为启发式判断而非市场证据；原文依赖特定子代理、工具及输出路径，须适配当前宿主和授权边界
 - **wl-project-refactor**（自研·**待验证（未安装）**）— 编排复杂项目的现状分析、必要的 GitHub 参考调研、目标架构、迁移路线、分批重构、验证与结果沉淀
   边界：默认只读分析；只使用 github-repo-explore 作为外部调研入口；人工确认目标、范围和批次后才修改业务代码；不自动安装 Skill、启动服务、读凭据、提交、推送或发布
 
@@ -334,6 +336,8 @@
   边界：限当前 workspace
 - **orchestration**（第三方·stablyai/orca@071747853f5995ee233b36751613f09a60007c2b·**待验证（未安装）**）— 通过 Orca 协调多个受监督 Agent，管理消息、任务依赖、决策门禁和结果回收
   边界：依赖本机 Orca CLI 与真实运行态，不替代既有委派授权；已由 skills CLI 定向安装到 Pi/Codex/OpenCode/Hermes 并验证指南读取，未验证多 Agent 调度；工作台安装器尚未启用
+- **startup-validator**（第三方·NeverSight/learn-skills.dev@20a49fb5c9f3ffea839b30835cd6be0118c8a543·**待验证（未安装）**）— 使用 Thiel 七问、Mom Test、精益画布等框架分析创业想法、识别风险并制定验证路线
+  边界：上游镜像，未做真实创业验证，不安装个人宿主；评分为启发式判断而非市场证据；原文依赖特定子代理、工具及输出路径，须适配当前宿主和授权边界
 - **to-spec**（第三方·mattpocock/skills·已验证 2026-08-23）— 把当前对话直接综合成 spec 并发布到 issue tracker
   边界：不做采访式追问（那是 grill 系的事）
 - **to-tickets**（第三方·mattpocock/skills·已验证 2026-08-23）— 把计划/spec 拆成带依赖边的 tracer-bullet tickets，发布到 tracker

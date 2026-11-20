@@ -48,6 +48,19 @@ if [ -e "$ROOT" ]; then
   fi
 fi
 
+stop_proxy_by_state() {
+  local pid_file="$ROOT/_auth-proxy/local-auth-proxy.pid" p cmd
+  [ -f "$pid_file" ] || return 0
+  p="$(cat "$pid_file" 2>/dev/null || true)"
+  cmd="$(ps -p "$p" -o command= 2>/dev/null || true)"
+  if [[ "$p" =~ ^[0-9]+$ ]] && [[ "$cmd" == *"local-auth-proxy.mjs"* ]] && [[ "$cmd" == *" serve "* ]]; then
+    kill "$p" && echo "stopped pid=$p (state proxy)"
+  else
+    echo "skip proxy pid=$p (state file does not match a live local auth proxy)"
+  fi
+  rm -f "$pid_file"
+}
+
 stop_by_port() { # $1=端口 $2=命令行特征串（防误杀别的任务的进程）
   local port="$1" pat="$2" p cwd cmd
   for p in $(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null); do
@@ -64,6 +77,7 @@ stop_by_port() { # $1=端口 $2=命令行特征串（防误杀别的任务的进
 
 echo "== 1. 停本需求进程 =="
 stop_by_port 18080 'compass-backend-service\.jar'
+stop_proxy_by_state
 stop_by_port 18081 'local-auth-proxy\.mjs'
 stop_by_port 9967  'wl-local'
 stop_by_port 8010  'assist-bot|main:app'

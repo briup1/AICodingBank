@@ -35,7 +35,6 @@ const proxyListen = arg('--listen') || '127.0.0.1:18081'
 const proxyTarget = arg('--target') || 'http://127.0.0.1:18080'
 const proxyPort = Number(proxyListen.split(':').at(-1))
 const proxyUrl = `http://${proxyListen}`
-if (!Number.isInteger(proxyPort) || proxyPort < 1 || proxyPort > 65535) fail(`无效鉴权代理监听地址：${proxyListen}`)
 const session = arg('--session') || `compass-local-auth-${slug.replace(/[^a-zA-Z0-9._-]/g, '_')}`
 const profile = arg('--profile') || path.join(os.homedir(), '.hgj-session/profiles', session)
 const proxyState = path.join(stateDir, '_auth-proxy')
@@ -45,6 +44,7 @@ const fail = message => {
   console.error(`❌ 本地鉴权启动失败：${message}`)
   process.exit(1)
 }
+if (!Number.isInteger(proxyPort) || proxyPort < 1 || proxyPort > 65535) fail(`无效鉴权代理监听地址：${proxyListen}`)
 const run = (command, commandArgs, options = {}) => {
   const result = spawnSync(command, commandArgs, {
     encoding: 'utf8',
@@ -78,7 +78,7 @@ function parseDevAccount(file) {
 
 function listenPid() {
   try {
-    return execFileSync('lsof', ['-nP', `-iTCP:${proxyPort}`, '-sTCP:LISTEN'], { encoding: 'utf8' }).trim().split(/\s+/).filter(Boolean)[0] || null
+    return execFileSync('lsof', ['-nP', '-tiTCP:' + proxyPort, '-sTCP:LISTEN'], { encoding: 'utf8' }).trim().split(/\s+/).find(value => /^\d+$/.test(value)) || null
   } catch {
     return null
   }
@@ -129,30 +129,42 @@ async function existingProxyReady() {
   return false
 }
 
-function parseLastJson(text) {
-  const start = text.lastIndexOf('{')
-  const end = text.lastIndexOf('}')
-  if (start < 0 || end < start) throw new Error('登录工具未返回会话结果')
-  return JSON.parse(text.slice(start, end + 1))
-}
-
 async function captureToken() {
   const account = parseDevAccount(accountsFile)
-  const authName = `${session}-account`
-  // 通过 stdin 进入 agent-browser 加密 vault，避免把密码放进命令参数或日志。
-  run(process.execPath, [
-    path.join(os.homedir(), '.agents/skills/hgj-session/scripts/capture-session.mjs'),
-    '--target', 'client-dev', '--session', session, '--auth-name', authName,
-    '--save-auth', '--username', account.username, '--password-stdin', '--save-only'
-  ], { input: `${account.password}\n`, timeout: 30000 })
-  const result = run(process.execPath, [
-    path.join(os.homedir(), '.agents/skills/hgj-session/scripts/capture-session.mjs'),
-    '--target', 'client-dev', '--session', session, '--auth-name', authName,
-    '--headless', '--wait-seconds', '45'
-  ], { timeout: 70000 })
-  const captured = parseLastJson(result.stdout)
-  if (!captured.accessToken) throw new Error('登录后未取得 Dev access-token')
-  return captured.accessToken
+  const browserArgs = ['--session', session, '--profile', profile]
+  run('agent-browser', [...browserArgs, 'close'], { allowFail: true })
+  run('agent-browser', [...browserArgs, 'open', loginUrl], { timeout: 45000 })
+  await sleep(1200)
+  const readToken = () => {
+    const cookieResult = run('agent-browser', [...browserArgs, 'cookies', 'get', '--json'])
+    const cookies = JSON.parse(cookieResult.stdout)?.data?.cookies || []
+    return cookies.find(item => item.name === 'hgj-dev-access-token')?.value || ''
+  }
+  const existingToken = readToken()
+  if (existingToken) return existingToken
+  const credentialsScript = `(() => {
+    const set = (selector, value) => {
+      const element = document.querySelector(selector)
+      if (!element) throw new Error('登录表单缺少 ' + selector)
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set
+      setter.call(element, value)
+      element.dispatchEvent(new Event('input', { bubbles: true }))
+      element.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+    set('input[placeholder="手机号"]', ${JSON.stringify(account.username)})
+    set('input[type="password"]', ${JSON.stringify(account.password)})
+    return true
+  })()`
+  run('agent-browser', [...browserArgs, 'eval', '--stdin'], { input: credentialsScript })
+  const form = run('agent-browser', [...browserArgs, 'eval', 'document.querySelector(\'input[type=password]\') !== null'], { allowFail: true }).stdout.trim()
+  if (form !== 'true') throw new Error('未找到 Dev 登录表单，且当前浏览器会话没有有效登录态')
+  run('agent-browser', [...browserArgs, 'click', 'button.login-btn'])
+  for (let i = 0; i < 30; i += 1) {
+    await sleep(1000)
+    const token = readToken()
+    if (token) return token
+  }
+  throw new Error('登录后未取得 Dev access-token')
 }
 
 async function exchangeIdentity(token) {
@@ -169,15 +181,7 @@ async function exchangeIdentity(token) {
   return Buffer.from(JSON.stringify(result.data.whaleIdentity)).toString('base64')
 }
 
-async function main() {
-  if (has('--help')) {
-    console.log('local-auth-session.mjs [--state DIR] [--slug SLUG] [--accounts FILE] [--listen HOST:PORT] [--target URL]')
-    return
-  }
-  if (await existingProxyReady()) return
-  if (!fs.existsSync(accountsFile)) throw new Error(`账号文件不存在：${accountsFile}`)
-  const token = await captureToken()
-  const identity = await exchangeIdentity(token)
+async function startProxy(token, identity) {
   const env = {
     ...process.env,
     COMPASS_LOCAL_TEST_HOME: stateDir,
@@ -188,10 +192,41 @@ async function main() {
   if (started.status !== 0) throw new Error(started.stderr.trim() || '鉴权代理启动命令失败')
   for (let i = 0; i < 15; i += 1) {
     await sleep(300)
-    if ((await gateStatus()).ok) {
-      console.log('  鉴权代理启动并通过协议状态检查')
+    if ((await gateStatus()).ok) return true
+  }
+  return false
+}
+
+async function main() {
+  if (has('--help')) {
+    console.log('local-auth-session.mjs [--state DIR] [--slug SLUG] [--accounts FILE] [--listen HOST:PORT] [--target URL]')
+    return
+  }
+  if (await existingProxyReady()) return
+  let token = process.env.COMPASS_LOCAL_ACCESS_TOKEN || ''
+  let identity = process.env.COMPASS_LOCAL_WHALE_IDENTITY || ''
+  const usedShellCredentials = Boolean(token && identity)
+  if (!usedShellCredentials) {
+    if (!fs.existsSync(accountsFile)) throw new Error(`账号文件不存在：${accountsFile}`)
+    token = await captureToken()
+    identity = await exchangeIdentity(token)
+  }
+  if (await startProxy(token, identity)) {
+    console.log('  鉴权代理启动并通过协议状态检查')
+    return
+  }
+  // 启动器自己刚启动的代理不健康时先清理，避免下一次重启遇到假占用。
+  run(process.execPath, [PROXY, 'stop'], { env: { ...process.env, COMPASS_LOCAL_TEST_HOME: stateDir }, allowFail: true })
+  if (usedShellCredentials) {
+    // Shell 中的 token 可能已过期。仅重试当前 Dev 账号，不换环境、不杀非本工作区进程。
+    if (!fs.existsSync(accountsFile)) throw new Error('当前 shell 身份已失效，且本机账号文件不存在')
+    token = await captureToken()
+    identity = await exchangeIdentity(token)
+    if (await startProxy(token, identity)) {
+      console.log('  鉴权代理已刷新 Dev 身份并通过协议状态检查')
       return
     }
+    run(process.execPath, [PROXY, 'stop'], { env: { ...process.env, COMPASS_LOCAL_TEST_HOME: stateDir }, allowFail: true })
   }
   throw new Error('鉴权代理已启动，但协议状态未通过 HTTP 200 / code=200')
 }

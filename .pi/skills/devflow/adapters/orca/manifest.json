@@ -1,0 +1,9 @@
+{
+  "version": "1.0",
+  "id": "orca",
+  "dispatch_tool": "orca",
+  "topology": "spawn",
+  "stage_executor": "orca-pi-worker",
+  "research_executor": "orca-pi-worker",
+  "required_tools": ["orca"]
+}

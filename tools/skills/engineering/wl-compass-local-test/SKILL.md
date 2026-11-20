@@ -65,6 +65,7 @@ description: compass-platform 本地自测环境一站式搭建与验证——�
 | --- | --- |
 | 19876 / 10911+10909 | 本地 RocketMQ namesrv / broker（容器 wl-rocketmq-*） |
 | 18080 | 本地后端（dev 本地后端约定端口，bootstrap-dev 也是它） |
+| 18081 | 本机身份代理（仅 127.0.0.1，固定绑定当前本地后端） |
 | 9967 | agents-web vite（9966 常被别的任务占用） |
 | 8010 | assist-bot 本地（⚠ h008 等任务可能正占用，用时先 lsof） |
 
@@ -86,18 +87,44 @@ ${COMPASS_LOCAL_TEST_HOME:-~/.local/state/compass-local-test}/<worktree-slug>/
 
 ## 一键启动（推荐）
 
-浏览器业务测试必须先在当前 shell 准备 `COMPASS_LOCAL_ACCESS_TOKEN` 和
-`COMPASS_LOCAL_WHALE_IDENTITY`（Dev 真实登录态及认证中心返回的完整身份对象 Base64）；
-只从安全渠道获取，不打印、不写仓库和日志。缺失或协议状态接口鉴权失败时停止，不得报告就绪。
-不要代用户确认协议。身份失效或认证中心不可用时等待人工登录或排障，不伪造身份、不切换环境。
+Agent 不应直接猜端口归属或重复运行启动命令。先运行只读状态盘点：
+
+```bash
+node ~/.agents/skills/wl-compass-local-test/scripts/local-test-status.mjs \
+  --worktree <worktree目录>
+```
+
+它输出 `compass-local-status/v1` JSON，并把结果归类为：
+
+```text
+start            所需端口空闲，可启动
+reuse            所需进程归属当前 worktree 且业务检查通过，直接复用
+repair-missing   当前 worktree 只有部分组件，补齐缺失组件
+inspect          监听存在但 readiness 失败，先查日志和依赖
+stop-and-report  端口属于其他 worktree 或归属不明，停止自动动作并报告
+```
+
+只有 `start`、`reuse`、`repair-missing` 可以继续自动动作；`inspect` 先做诊断；`stop-and-report` 禁止 kill、换端口或启动第二套环境。先完成「启动数量与特殊批准」核对，再运行启动脚本。脚本自动完成：dev 网络五连检查 → 端口占用校验（被占会指明 pid 和归属，防误杀）
+→ MQ 复用/首建（compose）→ 构建 jar → 起后端并等健康检查 → 恢复或启动本机身份代理 → 只读核验协议状态业务码 → 起前端并等就绪 → 打印就绪摘要。
 
 ```bash
 ~/.agents/skills/wl-compass-local-test/scripts/local-test-up.sh [worktree目录]
 # 加 --no-build 复用旧 jar（没改后端代码时）
 ```
 
-先完成「启动数量与特殊批准」核对，再运行脚本。脚本自动完成：dev 网络五连检查 → 端口占用校验（被占会指明 pid 和归属，防误杀）
-→ MQ 复用/首建（compose）→ 构建 jar → 起后端并等健康检查 → 起本机身份代理 → 只读核验协议状态业务码 → 起前端并等就绪 → 打印就绪摘要。
+鉴权启动器 `scripts/local-auth-session.mjs` 的恢复顺序是：
+
+```text
+已有代理 + 端口归属正确 + gate-status 通过 → 原样复用
+已有代理不健康 + 明确属于本工作区 → 只重启代理
+18081 被其他进程占用 → 停止并报告，不自动 kill
+代理缺失 → 读取本机账号文件的 Dev Web 账号 → 专用浏览器会话自动登录
+             → 认证中心换 whale-identity → 启动代理 → gate-status 业务校验
+```
+
+账号文件默认是 `/Users/ziyun/workdir/self_project/AICodingBank/本机资料/compass-test-accounts.local.md`。凭据只在启动器当前进程和专用浏览器会话内使用，通过进程输入/页面操作传递；不写入仓库、日志、报告或 OpenViking。协议状态鉴权失败时停止，不得报告就绪；不代用户确认协议。
+
+端口不同、进程归属不同或认证中心不可用时，启动器不会猜测、换环境或强制杀进程，而是保留明确阻塞原因。
 生成物按「生成物位置约定」落盘。下面 0-4 步是手动等价流程与原理说明（排障时读）。
 
 ## 启动流程（手动等价版，按序执行）
@@ -111,7 +138,7 @@ ${COMPASS_LOCAL_TEST_HOME:-~/.local/state/compass-local-test}/<worktree-slug>/
 for t in "dev-mysql8.hgj.net 3306" "dev-nacos.hgj.net 80" "dev-middle.hgj.net 6379" "dev-middle.hgj.net 9876" "10.10.10.145 27017"; do nc -z -w 2 $t && echo "$t OK" || echo "$t FAIL"; done
 # 以下只检查默认端口，不能代替全机已有环境核对；被占先确认归属与复用，不自动换槽位加开。
 # 新增第二套或额外同类实例须用户本次特殊批准，不得 kill 别人的进程。
-lsof -nP -iTCP:18080 -sTCP:LISTEN; lsof -nP -iTCP:9967 -sTCP:LISTEN
+lsof -nP -iTCP:18080 -sTCP:LISTEN; lsof -nP -iTCP:18081 -sTCP:LISTEN; lsof -nP -iTCP:9967 -sTCP:LISTEN
 ```
 
 ### 1. 本地 RocketMQ（共享件，compose 固化在 skill 内）
@@ -222,26 +249,20 @@ curl -s -X POST "http://iter-apisix.hgj.com/whale-auth-center/auth" \
 浏览器会话获取脚本失败时，按浏览器 Skill 复用当前可见 Dev 登录会话，不机械重试启动器。
 
 ```bash
-PROXY=~/.agents/skills/wl-compass-local-test/scripts/local-auth-proxy.mjs
+# 推荐：自动复用健康代理；缺失时从本机 Dev 测试账号恢复登录态并启动。
+node ~/.agents/skills/wl-compass-local-test/scripts/local-auth-session.mjs \
+  --state "${COMPASS_LOCAL_TEST_HOME:-$HOME/.local/state/compass-local-test}/<worktree-slug>" \
+  --slug <worktree-slug>
 
-# 当前 shell 中准备凭证；不要写入仓库或日志
+# 低层手动方式仍可用于排障：认证中心返回的 data.whaleIdentity 必须整体 Base64。
+PROXY=~/.agents/skills/wl-compass-local-test/scripts/local-auth-proxy.mjs
 export COMPASS_LOCAL_ACCESS_TOKEN="<有效 Dev token>"
 export COMPASS_LOCAL_WHALE_IDENTITY="$(printf %s '<whaleIdentity JSON>' | base64 | tr -d '\n')"
-
-# 仅监听本机 127.0.0.1，凭证准备后启动
 node "$PROXY" start --listen 127.0.0.1:18081 --target http://127.0.0.1:18080
-
-# 以本机代理为前端接口地址（只影响当前启动的前端进程）
-APP_API_GATEWAY=http://127.0.0.1:18081 \
-  pnpm exec vite --mode wl-local --host 0.0.0.0 --port 9967 --no-open
-
-# 结束后清理
 node "$PROXY" stop
 ```
 
-注意：认证中心返回的 `data.whaleIdentity` 是对象，必须先将整个 JSON 对象 Base64 编码后再放入请求头。
-
-安全边界：代理只允许绑定 `127.0.0.1`，目标只允许本机 HTTP 服务；token 只从当前进程环境读取，不落盘、不打印；缺少凭证时拒绝启动。浏览器业务测试须先通过代理对协议状态接口做只读检查，HTTP 200 且业务 `code=200` 才能宣称鉴权就绪。健康检查不能代替鉴权；不得代用户接受协议。
+安全边界：代理只允许绑定 `127.0.0.1`，目标只允许本机 HTTP 服务；token 只从当前进程环境读取，不落盘、不打印；缺少凭证时拒绝启动。自动启动器只在确认端口归属属于当前工作区时重启代理；其他进程占用 18081 时停止并报告，不自动 kill。浏览器业务测试须先通过代理对协议状态接口做只读检查，HTTP 200 且业务 `code=200` 才能宣称鉴权就绪。健康检查不能代替鉴权；不得代用户接受协议。
 
 ## 验证链路（API 级 smoke，5 分钟）
 

@@ -342,6 +342,8 @@ def command_init(args: argparse.Namespace) -> int:
         )
     if execution_mode == "single-context" and args.host_adapter:
         raise SystemExit("single-context mode cannot use --host-adapter")
+    if args.host_adapter == "pi":
+        raise SystemExit("new Pi workflows require --host-adapter orca")
     artifact_root = root / "artifacts" / args.slug
     if artifact_root.exists():
         raise SystemExit(f"artifact directory already exists; resume it or choose a new slug: {artifact_root}")
@@ -425,6 +427,8 @@ def command_start(args: argparse.Namespace) -> int:
         coordinator_stage = STAGE_EXECUTION[args.stage] == "coordinator" and (
             data.get("execution_policy_version") >= 2 or stage.get("dispatch_tool") == "coordinator"
         )
+        if not coordinator_stage and data.get("host_adapter") == "pi":
+            raise SystemExit("legacy Pi state cannot start a new executor; see migrate-pi-to-orca")
         expected_id = data.get("coordinator_id") if coordinator_stage else None
         role_is_legacy = (
             data.get("execution_policy_version") == 1
@@ -534,6 +538,8 @@ def command_assign(args: argparse.Namespace) -> int:
     errors = state_errors(data)
     if errors:
         raise SystemExit("invalid state: " + "; ".join(errors))
+    if data.get("host_adapter") == "pi":
+        raise SystemExit("legacy Pi state cannot dispatch; see migrate-pi-to-orca")
     if data.get("execution_policy_version") not in {1, 2, 3}:
         raise SystemExit("executor assignment is unavailable for legacy workflow state")
     if args.stage != data.get("next_stage"):
@@ -597,6 +603,8 @@ def command_helper(args: argparse.Namespace) -> int:
     errors = state_errors(data)
     if errors:
         raise SystemExit("invalid state: " + "; ".join(errors))
+    if data.get("host_adapter") == "pi":
+        raise SystemExit("legacy Pi state cannot dispatch; see migrate-pi-to-orca")
     if data.get("execution_policy_version") not in {1, 2, 3}:
         raise SystemExit("helper audit is unavailable for legacy workflow state")
     if args.stage != data.get("next_stage") and args.stage != data.get("current_stage"):
@@ -673,6 +681,8 @@ def command_finish(args: argparse.Namespace) -> int:
                 raise SystemExit(
                     "SOLO overflow requires --host-adapter " + "|".join(ADAPTERS)
                 )
+            if adapter == "pi":
+                raise SystemExit("new Pi workflows require --host-adapter orca")
             data["execution_mode"] = "isolated"
             data["host_adapter"] = adapter
             if data.get("execution_policy_version") >= 3:
@@ -961,6 +971,43 @@ def command_upgrade_team(args: argparse.Namespace) -> int:
     return 0
 
 
+def command_migrate_pi_to_orca(args: argparse.Namespace) -> int:
+    data = load(args.state)
+    errors = state_errors(data)
+    if errors:
+        raise SystemExit("invalid state: " + "; ".join(errors))
+    if (data.get("host_adapter") != "pi" or data.get("execution_mode") != "isolated"
+            or data.get("execution_policy_version") != 3 or data["status"] != "in_progress"
+            or data.get("next_stage") != "DESIGN"):
+        raise SystemExit("migration requires a policy-v3 Pi workflow ready for DESIGN")
+    isolated_stages = [name for name in data["route"] if STAGE_EXECUTION[name] != "coordinator"]
+    if any(data["stages"][name]["status"] in {"in_progress", "completed"} for name in isolated_stages):
+        raise SystemExit("cannot migrate an in-progress or completed isolated stage")
+    if not args.previous_executors_settled:
+        raise SystemExit("verify that all previous workers and helpers have settled, then pass --previous-executors-settled")
+    fields = ("executor_role", "executor_type", "executor_id", "executor_topology", "team_name", "dispatch_tool")
+    retired = []
+    for name in data["route"]:
+        stage = data["stages"][name]
+        if stage.get("helpers"):
+            retired.append({"stage": name, "helpers": stage["helpers"]})
+            stage["helpers"] = []
+        if name in isolated_stages:
+            if stage.get("executor_id"):
+                retired.append({"stage": name, **{key: stage.get(key) for key in fields}})
+            stage.update(dict.fromkeys(fields), prepared_at=None, artifact_baseline=None)
+    stamp = now()
+    data.update(host_adapter="orca", executor_topology=TOPOLOGIES["orca"], updated_at=stamp)
+    data["events"].append({"at": stamp, "event": "workflow_adapter_migrated", "from": "pi", "to": "orca",
+                           "retired_assignments": retired})
+    errors = state_errors(data)
+    if errors:
+        raise SystemExit("migration would produce invalid state: " + "; ".join(errors))
+    atomic_write(args.state, data)
+    print("Pi workflow migrated to Orca; resume before preparing DESIGN")
+    return 0
+
+
 def resume_state_path(args: argparse.Namespace) -> Path:
     if args.state is not None:
         return args.state.resolve()
@@ -1207,6 +1254,10 @@ def main() -> int:
         item = sub.add_parser(name)
         item.add_argument("--state", type=Path, required=True)
         item.set_defaults(func=func)
+    item = sub.add_parser("migrate-pi-to-orca")
+    item.add_argument("--state", type=Path, required=True)
+    item.add_argument("--previous-executors-settled", action="store_true")
+    item.set_defaults(func=command_migrate_pi_to_orca)
     item = sub.add_parser("resume")
     source = item.add_mutually_exclusive_group(required=True)
     source.add_argument("--state", type=Path)

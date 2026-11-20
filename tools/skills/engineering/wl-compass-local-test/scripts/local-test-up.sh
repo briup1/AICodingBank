@@ -15,6 +15,25 @@ done
 SLUG="$(basename "$WT")"
 LT="${COMPASS_LOCAL_TEST_HOME:-$HOME/.local/state/compass-local-test}/$SLUG"
 mkdir -p "$LT/logs" "$LT/artifacts"
+STATUS_SCRIPT="$SCRIPT_DIR/local-test-status.mjs"
+STATUS_JSON="$(node "$STATUS_SCRIPT" --worktree "$WT" --state "$LT" 2>/dev/null)" || STATUS_RC=$?
+STATUS_RC="${STATUS_RC:-0}"
+STATUS_ACTION="$(printf '%s' "$STATUS_JSON" | node -e 'let s="";process.stdin.on("data",x=>s+=x);process.stdin.on("end",()=>{try{process.stdout.write(JSON.parse(s).action||"inspect")}catch{process.stdout.write("inspect")}})')"
+echo "== 预检：Compass 环境状态 action=$STATUS_ACTION =="
+if [ "$STATUS_ACTION" = "stop-and-report" ]; then
+  echo "$STATUS_JSON" >&2
+  echo '❌ 必需端口属于其他工作区或归属不明；不自动 kill、不换端口。' >&2
+  exit 2
+fi
+if [ "$STATUS_ACTION" = "inspect" ]; then
+  echo "$STATUS_JSON" >&2
+  echo '❌ 已有监听但业务 readiness 未通过；先查日志，不重复启动。' >&2
+  exit 2
+fi
+if [ "$STATUS_ACTION" = "reuse" ]; then
+  echo '✅ 当前工作区的后端、身份代理、Web 均已就绪，直接复用。'
+  exit 0
+fi
 # 缺少身份时自动从本机登记的 Dev 测试账号恢复；凭据只在子进程内存中使用。
 # 代理步骤仍会以 gate-status 业务码校验，不把健康检查当作鉴权成功。
 AUTH_SESSION="$SCRIPT_DIR/local-auth-session.mjs"
@@ -27,12 +46,9 @@ done
 echo "== 1. 端口检查 =="
 for port in 18080 9967; do
   p=$(lsof -nP -tiTCP:$port -sTCP:LISTEN 2>/dev/null || true)
-  if [ -n "$p" ]; then
-    echo "❌ 端口 $port 被 pid=$p 占用：$(ps -p "$p" -o command= | cut -c1-80)"
-    echo "   如是残留请先跑 local-test-down.sh $SLUG"; exit 1
-  fi
+  [ -z "$p" ] || echo "  复用当前工作区端口 $port pid=$p"
 done
-echo "  18080/18081/9967 空闲"
+echo "  端口预检已完成（外部占用已由状态协议拦截）"
 
 echo "== 2. RocketMQ（共享件，已有则复用）=="
 if docker ps --format '{{.Names}}' | grep -q '^wl-rocketmq-broker$'; then
@@ -53,21 +69,25 @@ else
   echo "  复用现有 jar"
 fi
 
-echo "== 4. 启动后端 :18080 =="
-nohup java -jar "$WT/backend-service/target/compass-backend-service.jar" \
-  --spring.profiles.active=local \
-  --spring.cloud.nacos.config.enabled=false \
-  --spring.cloud.nacos.discovery.enabled=false \
-  --server.port=18080 \
-  --rocketmq.name-server=127.0.0.1:19876 \
-  --spring.data.redis.database=3 \
-  > "$LT/logs/backend.log" 2>&1 &
-echo "  pid=$! 日志: $LT/logs/backend.log"
-for i in $(seq 1 30); do
-  sleep 2
-  curl -sf -m 2 localhost:18080/actuator/health 2>/dev/null | grep -q '"UP"' && { echo "  健康检查通过 (${i}x2s)"; break; }
-  [ "$i" = 30 ] && { echo "❌ 后端 60s 未就绪，看日志"; exit 1; }
-done
+echo "== 4. 启动或复用后端 :18080 =="
+if lsof -nP -tiTCP:18080 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo '  复用已就绪后端'
+else
+  nohup java -jar "$WT/backend-service/target/compass-backend-service.jar" \
+    --spring.profiles.active=local \
+    --spring.cloud.nacos.config.enabled=false \
+    --spring.cloud.nacos.discovery.enabled=false \
+    --server.port=18080 \
+    --rocketmq.name-server=127.0.0.1:19876 \
+    --spring.data.redis.database=3 \
+    > "$LT/logs/backend.log" 2>&1 &
+  echo "  pid=$! 日志: $LT/logs/backend.log"
+  for i in $(seq 1 30); do
+    sleep 2
+    curl -sf -m 2 localhost:18080/actuator/health 2>/dev/null | grep -q '"UP"' && { echo "  健康检查通过 (${i}x2s)"; break; }
+    [ "$i" = 30 ] && { echo "❌ 后端 60s 未就绪，看日志"; exit 1; }
+  done
+fi
 
 echo "== 5. 恢复鉴权代理并验证协议状态 =="
 node "$AUTH_SESSION" --state "$LT" --slug "$SLUG" --listen 127.0.0.1:18081 --target http://127.0.0.1:18080 || exit 1
@@ -77,15 +97,19 @@ if ! curl --noproxy '*' -sf -m 5 'http://127.0.0.1:18081/api/v1/agreement/gate-s
 fi
 echo '  协议状态身份验证通过'
 
-echo "== 6. 启动前端 :9967 =="
-[ -d "$WT/agents-web/node_modules" ] || (cd "$WT/agents-web" && pnpm install --prefer-offline >/dev/null 2>&1)
-cp -n "$SCRIPT_DIR/../assets/env.wl-local" "$WT/agents-web/.env.wl-local" 2>/dev/null || true
-(cd "$WT/agents-web" && nohup env APP_API_GATEWAY=http://127.0.0.1:18081 pnpm dev -- --mode wl-local --port 9967 --no-open > "$LT/logs/frontend.log" 2>&1 &)
-for i in $(seq 1 30); do
-  sleep 2
-  curl -sf -o /dev/null -m 2 localhost:9967/ && { echo "  前端就绪 (${i}x2s)"; break; }
-  [ "$i" = 30 ] && { echo "❌ 前端 60s 未就绪，看日志"; exit 1; }
-done
+echo "== 6. 启动或复用前端 :9967 =="
+if lsof -nP -tiTCP:9967 -sTCP:LISTEN >/dev/null 2>&1; then
+  echo '  复用已就绪前端'
+else
+  [ -d "$WT/agents-web/node_modules" ] || (cd "$WT/agents-web" && pnpm install --prefer-offline >/dev/null 2>&1)
+  cp -n "$SCRIPT_DIR/../assets/env.wl-local" "$WT/agents-web/.env.wl-local" 2>/dev/null || true
+  (cd "$WT/agents-web" && nohup env APP_API_GATEWAY=http://127.0.0.1:18081 pnpm dev -- --mode wl-local --port 9967 --no-open > "$LT/logs/frontend.log" 2>&1 &)
+  for i in $(seq 1 30); do
+    sleep 2
+    curl -sf -o /dev/null -m 2 localhost:9967/ && { echo "  前端就绪 (${i}x2s)"; break; }
+    [ "$i" = 30 ] && { echo "❌ 前端 60s 未就绪，看日志"; exit 1; }
+  done
+fi
 
 cat <<SUMMARY
 
