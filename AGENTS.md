@@ -4,7 +4,7 @@
 
 ## 找项目或接续任务
 
-- 从 `本机资料/projects.local.md` 找主仓；索引缺失看[本机恢复](README.md#换机与本机恢复)，不猜路径。已有任务先核编号／分支，用 `git -C "$repo" worktree list --porcelain` 匹配所有登记副本，不按存放位置排除。
+- 从 `本机资料/projects.local.md` 找工作区域和已知主仓；索引未列出时，按索引中的区域查看一级目录，发现候选后核对，不猜用途。索引缺失看[本机恢复](README.md#换机与本机恢复)。已有任务先核编号／分支，用 `git -C "$repo" worktree list --porcelain` 匹配所有登记副本，不按存放位置排除。
 - 核对实际目录、Git 顶层、分支，再读选中项目的 Agent 入口和本次记录。候选不唯一就列出差异，不默认主仓；定位不创建、切换或清理副本。跨仓区分只读与可写。
 
 ## 查进展或结果（只读）
@@ -16,6 +16,7 @@
 
 - 判断新产品或新功能值不值得做：`工作方法/新产品与新功能调研.md`。查已有项目的现状、改动影响或 PRD 差距：`工作方法/已有项目的现状与改动分析.md`。
 - 项目流程优先；没有约定时看 `工作方法/开发与验收.md` 对应章节。明确要重测才核对环境与授权；记新轮次看 `tools/execution-profiles/test-execution.md`。专用流程按触发条件选择，不叠加。
+- 仅当用户点名本指南，或当前任务明确涉及 **LoopForge** 的 SOP 选型、复用／新建／复制、项目接入或规则归属时，读取 [LoopForge｜SOP 与项目配置指南](工作方法/LoopForge%20SOP%20与项目配置指南.md)。普通开发、测试或按已选 SOP 执行不读。
 - 找技能先按名称或用途检索 `CATALOG.md` 对应条目，核对当前宿主与验证状态，再读命中的正文。岗位：`岗位手册/README.md`；指定项目经理：`岗位手册/project-manager/ROLE.md`。
 - 通用模板：`tools/templates/`；提示词：`提示词库/README.md`；选图或换思路：`工作台文档/参考资料/diagram-atlas.html`、`工作台文档/参考资料/thinking-atlas.html`；管理可视文档：`tools/skills/shared/visual-artifact-workbench/SKILL.md`。
 
