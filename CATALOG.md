@@ -21,6 +21,8 @@
 ## compass-platform
 - **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
   边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+- **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
+  边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 
 ## 代码审查
 - **wl-requesting-code-review**（自研·已验证 2026-09-01）— 在交付前依据需求、架构、风险与测试证据审查已完成的代码
@@ -162,6 +164,8 @@
 ## 本地测试
 - **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
   边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+- **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
+  边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 
 ## 本机工具
 - **hgj-git-connect**（自研·已验证 2026-09-24）— 诊断并切换公司 GitLab 的直连与 SSH 跳板路由，优先用只读检查确认当前可用链路
@@ -314,6 +318,8 @@
 ## 联调
 - **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
   边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+- **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
+  边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 
 ## 自动化
 - **wl-browse**（自研·已验证 2026-09-01）— 通过真实浏览器完成页面导航、DOM 快照、表单交互、截图、响应式检查和端到端验证

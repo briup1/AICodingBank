@@ -172,6 +172,15 @@ self:
   - 本地测试
   - 联调
   verified: '2026-10-09'
+- name: wl-compass-v3-e2e
+  path: tools/skills/engineering/wl-compass-v3-e2e
+  capability: compass-platform-v3 隔离 E2E 验证——使用 v3 Makefile、e2e/、隔离 Compose 依赖、种子与外部替身验证当前提交
+  boundary: 仅用于 v3 当前提交的隔离行为验证；不连接共享 Dev 数据，不替代已发布环境回放
+  tags:
+  - compass-platform-v3
+  - 隔离E2E
+  - 验收
+  verified: '2026-11-24'
 - name: wl-browse
   path: tools/skills/shared/wl-browse
   capability: 通过真实浏览器完成页面导航、DOM 快照、表单交互、截图、响应式检查和端到端验证

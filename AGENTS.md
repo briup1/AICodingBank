@@ -16,6 +16,7 @@
 
 - 判断新产品或新功能值不值得做：`工作方法/新产品与新功能调研.md`。查已有项目的现状、改动影响或 PRD 差距：`工作方法/已有项目的现状与改动分析.md`。
 - 项目流程优先；没有约定时看 `工作方法/开发与验收.md` 对应章节。明确要重测才核对环境与授权；记新轮次看 `tools/execution-profiles/test-execution.md`。专用流程按触发条件选择，不叠加。
+- 涉及多角色协作（派单、交接、群聊与 Kanban 选择）时读[研发小组协作规范](工作台文档/参考资料/研发小组协作规范.md)；单人单步任务不读。
 - 仅当用户点名本指南，或当前任务明确涉及 **LoopForge** 的 SOP 选型、复用／新建／复制、项目接入或规则归属时，读取 [LoopForge｜SOP 与项目配置指南](工作方法/LoopForge%20SOP%20与项目配置指南.md)。普通开发、测试或按已选 SOP 执行不读。
 - 找技能先按名称或用途检索 `CATALOG.md` 对应条目，核对当前宿主与验证状态，再读命中的正文。岗位：`岗位手册/README.md`；指定项目经理：`岗位手册/project-manager/ROLE.md`。
 - 通用模板：`tools/templates/`；提示词：`提示词库/README.md`；选图或换思路：`工作台文档/参考资料/diagram-atlas.html`、`工作台文档/参考资料/thinking-atlas.html`；管理可视文档：`tools/skills/shared/visual-artifact-workbench/SKILL.md`。
