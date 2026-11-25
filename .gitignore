@@ -1,4 +1,5 @@
 vendor/
+.DS_Store
 .pi-glla/
 .pi/skills/design-taste-frontend/
 
