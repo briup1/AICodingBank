@@ -1,0 +1,197 @@
+{
+  "schemaVersion": 1,
+  "scenarios": [
+    {
+      "id": "port-nansha-child",
+      "turns": [
+        {
+          "message": "广州南沙到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNNSA",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-shenzhen-main",
+      "turns": [
+        {
+          "message": "深圳到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNSZX",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-longbeach-exact",
+      "turns": [
+        {
+          "message": "long beach 到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "USLGB",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-kingston-weight",
+      "turns": [
+        {
+          "message": "kingston 到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "JMKIN",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-brisbane-weight",
+      "turns": [
+        {
+          "message": "布里斯班到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "AUBNE",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-txg-region-selfproof",
+      "turns": [
+        {
+          "message": "TXG到洛杉矶运价",
+          "expect": {
+            "action": "no_query",
+            "ui": "response",
+            "contains": "CNTXG"
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-txg-anchored-replay",
+      "turns": [
+        {
+          "message": "天津到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNTNJ",
+              "pod_code": "USLAX"
+            }
+          }
+        },
+        {
+          "message": "TXG",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNTXG",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-txg-context-multiturn",
+      "turns": [
+        {
+          "message": "查 TXG 到釜山的运价",
+          "expect": {
+            "action": "no_query",
+            "ui": "response"
+          }
+        },
+        {
+          "message": "我指天津新港",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNTXG",
+              "pod_code": "KRPUS"
+            }
+          }
+        },
+        {
+          "message": "换成 TXG 到洛杉矶呢",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNTXG",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-wide-scope-guangdong",
+      "turns": [
+        {
+          "message": "帮我查询广东发往乌兹别克斯坦的运费多少",
+          "expect": {
+            "action": "no_query",
+            "ui": "response"
+          }
+        }
+      ]
+    },
+    {
+      "id": "port-multi-origin-split",
+      "turns": [
+        {
+          "message": "深圳盐田/蛇口到洛杉矶运价",
+          "expect": {
+            "action": "new_search",
+            "task": "COMPLETE",
+            "ui": "result_or_empty",
+            "route": {
+              "pol_code": "CNYTN",
+              "pod_code": "USLAX"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

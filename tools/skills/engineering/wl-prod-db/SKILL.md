@@ -60,7 +60,7 @@ opencli archery query --instance prd-mongo6 --database eyun-assist --statement '
 1. 只命中一张表，才用现有只读命令去查。MySQL 仍走 `opencli yearning query`，Mongo 仍走 `opencli archery query`。
 2. 命中多张就停下，把候选表的引擎、库、表名列出来，不要查。
 3. 一张都没命中就停下。不要列全库，也不要猜表名。
-4. 对照里写了「查询入口未核实」的实例，不要拿去查生产。compass-platform 的库是 `compass-freight`。不要把本文件示例里的 `prd-mongo6`、`eyun-assist` 套到这个项目上。
+4. 对照里写了「查询入口未核实」的实例，不要拿去查生产。compass-platform-v3 的库归属和查询入口必须以 v3 当前代码、配置和授权记录核对；本文件旧表对照只作历史线索。不要把本文件示例里的 `prd-mongo6`、`eyun-assist` 套到这个项目上。
 
 ## 结果
 

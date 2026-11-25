@@ -165,12 +165,12 @@ self:
   verified: '2026-09-01'
 - name: wl-compass-local-test
   path: tools/skills/engineering/wl-compass-local-test
-  capability: compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
-  boundary: 仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+  capability: compass-platform-v3 Dev 本地进程联调——本地起 v3 后端、Web、Bot，连接已授权 Dev 数据与外部依赖
+  boundary: 仅用于当前代码的 Dev 联调；不在本机启动 MySQL/MongoDB/Redis，不替代隔离 E2E、已发布环境回放或 Beta/Prod 验收
   tags:
-  - compass-platform
+  - compass-platform-v3
+  - Dev联调
   - 本地测试
-  - 联调
   verified: '2026-10-09'
 - name: wl-compass-v3-e2e
   path: tools/skills/engineering/wl-compass-v3-e2e

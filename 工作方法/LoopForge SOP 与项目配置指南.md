@@ -34,7 +34,7 @@
 
 ### 用两个例子判断
 
-- **Compass 与 Deep Agent：复用。** `compass-platform` 后端用 Maven，`deepagents-scaffold` 用 pytest；实现、独立评审、测试、归档和最终确认的职责相同，可以共用「研发交付闭环 · 通用」。Compass 的内部依赖和 Deep Agent 的隔离测试配置，分别由各自项目提供，不写进共享模板。
+- **Compass 与 Deep Agent：复用。** 当前 Compass 主项目为 `compass-platform-v3`，后端用 Maven、Bot 用 uv，`deepagents-scaffold` 用 pytest；实现、独立评审、测试、归档和最终确认的职责相同，可以共用「研发交付闭环 · 通用」。Compass v3 的模块边界、E2E 隔离栈和内部依赖配置由 v3 项目提供，不写进共享模板；旧 `compass-platform` 仅作迁移参考。
 - **Android 日常开发与正式发版：分开判断。** 换成 Gradle、在已有测试节点做模拟器验证，属于项目配置。若正式发版长期需要签名、独立发布审批和商店提交，且现有模板未覆盖这些门禁和交付物，再考虑为多个 App 共用一份发版 SOP，而不是每个 App 一份。
 
 ### 判断是否读取的例子

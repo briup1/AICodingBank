@@ -39,7 +39,7 @@ export function loadSuite(path = 'cases/single-turn.json') {
 
 export function environment(name = 'dev', vars = process.env) {
   const entries = JSON.parse(readFileSync(resolve(ROOT, 'environments.json'), 'utf8'))
-  if (!Object.hasOwn(entries, name)) throw new Error('环境只允许 dev / beta / prod；bot 是被测服务，不是环境')
+  if (!Object.hasOwn(entries, name)) throw new Error('环境只允许 dev / beta / prod / local；bot 是被测服务，不是环境')
   const config = entries[name]
   const loginUrl = vars[`COMPASS_${name.toUpperCase()}_LOGIN_URL`] || config.loginUrl
   if (loginUrl) {

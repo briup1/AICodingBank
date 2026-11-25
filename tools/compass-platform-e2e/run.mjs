@@ -78,7 +78,9 @@ export async function main(args) {
   }
   if (options.command !== 'login' && !options.allowLive) throw new Error('拒绝真实查询：缺少 --allow-live-queries（参数不替代用户授权）')
   if (options.command !== 'login' && env.name === 'prod' && !options.allowProduction) throw new Error('拒绝生产查询：缺少 --allow-production')
-  if (options.command !== 'login' && !options.manualLogin && !hasAuth(env.name)) throw new Error(`LOGIN_REQUIRED：请先 ./e2e login --env ${env.name}`)
+  // 本地环境用 URL token 建立身份，不落加密登录态；dev/beta/prod 仍必须有已保存登录态。
+  const localTokenPath = env.name === 'local' && Boolean(process.env.COMPASS_LOCAL_TOKEN)
+  if (options.command !== 'login' && !options.manualLogin && !localTokenPath && !hasAuth(env.name)) throw new Error(`LOGIN_REQUIRED：请先 ./e2e login --env ${env.name}`)
   if (options.command === 'login' && options.localAccount) {
     const account = localAccount(env.name)
     if (!account) throw new Error('该环境没有获准的本机测试账号；使用手动登录')

@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { inspectPath, readPrivate, atomicPrivateWrite } from '../../integrations/playwright-auth/store.mjs'
 
 export const AUTH_ROOT = join(homedir(), '.local/share/compass-platform-e2e')
-const environments = ['dev', 'beta', 'prod']
+const environments = ['dev', 'beta', 'prod', 'local']
 function files(env, root) {
   if (!environments.includes(env)) throw new Error('AUTH_ENVIRONMENT_REJECTED')
   return { state: join(root, `${env}.json`), key: join(root, 'key.json') }
@@ -20,9 +20,19 @@ function key(root, create = false) {
 }
 export function validateRecord(record, env) {
   if (record?.version !== 1 || record.environment !== env || !record.identity?.userId || !(record.identity.enterpriseId === null || typeof record.identity.enterpriseId === 'string') || !Array.isArray(record.storage?.cookies) || !Array.isArray(record.storage?.origins)) throw new Error('AUTH_RECORD_INVALID')
-  const appHost = { dev: 'dev-smart-agent.hgj.com', beta: 'beta-smart-agent.hgj.com', prod: 'qianxun.hgj.com' }[env]
-  if (record.storage.origins.some(origin => origin.origin !== `https://${appHost}`)) throw new Error('AUTH_ORIGIN_REJECTED')
-  const allowedCookieHosts = ['hgj.com', ...(env === 'dev' ? ['iter-apisix.hgj.com'] : env === 'prod' ? ['whale-ingress-ng.hgj.com'] : []), appHost, `${env === 'prod' ? '' : env + '-'}login.hgj.com`, `${env === 'prod' ? '' : env + '-'}apisix.hgj.com`]
+  const appOrigin = {
+    dev: 'https://dev-smart-agent.hgj.com',
+    beta: 'https://beta-smart-agent.hgj.com',
+    prod: 'https://qianxun.hgj.com',
+    local: 'http://127.0.0.1:9967',
+  }[env]
+  if (record.storage.origins.some(origin => origin.origin !== appOrigin)) throw new Error('AUTH_ORIGIN_REJECTED')
+  const allowedCookieHosts = [
+    'hgj.com',
+    ...(env === 'dev' ? ['iter-apisix.hgj.com'] : env === 'prod' ? ['whale-ingress-ng.hgj.com'] : []),
+    ...(env === 'local' ? ['127.0.0.1'] : [new URL(appOrigin).hostname]),
+    ...(env === 'local' ? [] : [`${env === 'prod' ? '' : env + '-'}login.hgj.com`, `${env === 'prod' ? '' : env + '-'}apisix.hgj.com`]),
+  ]
   if (record.storage.cookies.some(cookie => !allowedCookieHosts.includes(cookie.domain?.replace(/^\./, '')))) throw new Error('AUTH_COOKIE_DOMAIN_REJECTED')
   return record
 }

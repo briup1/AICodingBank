@@ -7,7 +7,9 @@ Skill 本体已按主要用途迁入 [skills](skills/README.md)，名称、验�
 | Skill | [分类与迁移说明](skills/README.md) | 可按需加载的方法与操作能力 |
 | 执行配置 | [execution-profiles](execution-profiles/README.md) | Agent、模型和升级条件，尚未配置 |
 | 工具接入 | [integrations](integrations/README.md) | 共用 CLI/MCP 接入说明指针 |
-| Compass 对话回归 | [compass-platform-e2e](compass-platform-e2e/README.md) | 可替换单／多轮用例、dev/beta/prod Web 配置与逐轮证据；真实查询需当次授权 |
+| Compass Dev 本地联调 | [wl-compass-local-test](skills/engineering/wl-compass-local-test/SKILL.md) | v3 当前代码 + 已授权 Dev 共享依赖；可能真实写入，不替代 E2E/发布验收 |
+| Compass v3 隔离 E2E | [wl-compass-v3-e2e](skills/engineering/wl-compass-v3-e2e/SKILL.md) | v3 当前提交 + 隔离 Compose/种子/替身；规格 smoke、受影响切片与全量 |
+| Compass 已发布环境回归 | [compass-platform-e2e](compass-platform-e2e/README.md) | dev/beta/prod 已发布版本 Web 回放；真实查询需当次授权 |
 | 共用程序 | [scripts](scripts/README.md) | 真正跨能力共用的程序 |
 | 通用格式 | [templates](templates/README.md) | 真正共用的交接格式 |
 

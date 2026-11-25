@@ -1,6 +1,6 @@
 # Compass Web 对话 E2E
 
-正式可复用入口。使用 TesterArmy e2e 0.22.0 / @e2e-dev/web 0.15.4，不使用 Ego 或测试侧 AI。记录遵循 [执行约定](../execution-profiles/test-execution.md)。
+正式可复用的已发布环境 Web 回放入口。当前主项目是 `compass-platform-v3`；本工具不替代 v3 仓库内 `e2e/` 的隔离栈验收，也不把旧仓结果直接当作 v3 通过。使用 TesterArmy e2e 0.22.0 / @e2e-dev/web 0.15.4，不使用 Ego 或测试侧 AI。记录遵循 [执行约定](../execution-profiles/test-execution.md)。
 
 ```text
 首次 login → 独立系统 Chrome → 登录 → 验真实身份与企业 → 独立 Context 恢复验证 → 本机加密保存
@@ -28,7 +28,7 @@ cd /Users/ziyun/workdir/self_project/AICodingBank/tools/compass-platform-e2e
 
 默认问句严格固定：`上海到洛杉矶` → `上海到洛杉矶，再查一次`。不自动添加船司、箱型或日期限制。其余历史样例仅在显式 `--cases` 时使用，不删除旧实验。
 
-三个环境是 dev/beta/prod；bot 是被测服务，不是环境。本工具只做真实 Web，不冒充 Bot 直连接口或小程序实测。
+三个环境是 dev/beta/prod；bot 是被测服务，不是环境。本工具只做已发布环境真实 Web，不冒充 Bot 直连接口或小程序实测。若验证 v3 当前代码，优先使用 v3 仓库的 `make e2e-smoke*`；本工具仅在目标环境版本已核实、且获得当次环境与问句授权时使用。
 
 ## 登录与安全
 

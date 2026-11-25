@@ -18,9 +18,9 @@
 - **hgj-git-connect**（自研·已验证 2026-09-24）— 诊断并切换公司 GitLab 的直连与 SSH 跳板路由，优先用只读检查确认当前可用链路
   边界：仅处理本机 GitLab SSH 连接与路由，不替代需求分支、合并、评审、发布或权限申请；不自动修改 known_hosts、不自动执行 pull/push
 
-## compass-platform
-- **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
-  边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+## compass-platform-v3（主项目）
+- **wl-compass-local-test**（自研·已验证 2026-10-09）— v3 Dev 本地进程联调：本地起后端、Web、Bot，连接已授权 Dev 数据与外部依赖
+  边界：不在本机启动 MySQL/MongoDB/Redis；Dev 依赖可能真实写入；不替代隔离 E2E 或 Beta/Prod 验收
 - **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
   边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 
@@ -162,8 +162,8 @@
 - **langfuse**（第三方·langfuse/skills·**待验证（未安装）**）—
 
 ## 本地测试
-- **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
-  边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+- **wl-compass-local-test**（自研·已验证 2026-10-09）— v3 Dev 本地进程联调：本地起后端、Web、Bot，连接已授权 Dev 数据与外部依赖
+  边界：不在本机启动 MySQL/MongoDB/Redis；Dev 依赖可能真实写入；不替代隔离 E2E 或 Beta/Prod 验收
 - **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
   边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 
@@ -316,8 +316,8 @@
   边界：仅定向安装到 Pi；已验证本地检索与设计建议生成，不代表页面验收通过；匹配可能偏题，须核对适用性；依赖 Python 3，Pi 按 Skill 实际目录解析脚本，不使用 Claude 专用环境变量
 
 ## 联调
-- **wl-compass-local-test**（自研·已验证 2026-10-09）— compass-platform 本地自测环境一站式搭建与验证——本地 jar 起后端、vite 起前端、本地 RocketMQ 隔离 dev MQ，连 dev 库与外部依赖，含鉴权配方与全部已知坑解法
-  边界：仅覆盖 compass-platform 后端/前端/Bot 的本地进程+dev 数据自测模式；不替代 dev 部署验收、小程序真机验证、SPOT 实时创建（IP 白名单受限）；dev 库写入只走业务 API
+- **wl-compass-local-test**（自研·已验证 2026-10-09）— v3 Dev 本地进程联调：本地起后端、Web、Bot，连接已授权 Dev 数据与外部依赖
+  边界：不在本机启动 MySQL/MongoDB/Redis；Dev 依赖可能真实写入；不替代隔离 E2E 或 Beta/Prod 验收
 - **wl-compass-v3-e2e**（自研·已验证 2026-11-24）— v3 隔离 E2E：按 Makefile 使用隔离 Compose、种子、替身和 e2e 工件验证当前提交
   边界：不连接共享 Dev 数据；不替代已发布环境 Web 回放
 

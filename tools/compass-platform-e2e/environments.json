@@ -19,5 +19,10 @@
     "allowedLoginHosts": [
       "login.hgj.com"
     ]
+  },
+  "local": {
+    "appUrl": "http://127.0.0.1:9967",
+    "loginUrl": null,
+    "allowedLoginHosts": []
   }
 }

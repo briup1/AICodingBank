@@ -15,11 +15,14 @@
   const frame = (event, record) => {
     const item = { at: now(), ...pick(event, ['type', 'tool', 'success', 'session_id', 'thread_id', 'conversation_id', 'task_id', 'has_polling', 'carrier', 'container_types']) };
     if (event.query_context) item.query_context = context(event.query_context);
-    if (event.type === 'tool_start' && event.tool === 'unified_search') {
+    if (event.type === 'tool_start' && (event.tool === 'unified_search' || event.tool === 'freight_search_prepare')) {
       item.args = { route_groups: (event.args?.route_groups || []).map(route) };
     }
-    if (event.type === 'tool_end' && event.tool === 'unified_search') {
+    if (event.type === 'tool_end' && (event.tool === 'unified_search' || event.tool === 'unified_search_commit')) {
       item.outputCount = Array.isArray(event.output) ? event.output.length : null;
+      // 提交工具把任务号与标准航线放在 artifact(block) 里，而不是顶层 query_context。
+      const data = event.block && event.block.data ? event.block.data : null;
+      if (data) item.query_context = { task_id: data.task_id ?? null, routes: Array.isArray(data.query_routes) ? data.query_routes.map(route) : [] };
     }
     // Keep only the committed reply; never concatenate abandoned drafts.
     if (event.type === 'text_commit') record.finalText = typeof event.content === 'string' ? event.content.slice(0, 16000) : '';
@@ -90,7 +93,7 @@
         chat.status = response.status;
         if (!response.ok) chat.error = `chat HTTP ${response.status}`;
         else void parseSse(response.clone(), chat);
-      } else if (({ 'dev-smart-agent.hgj.com': ['iter-apisix.hgj.com', 'dev-apisix.hgj.com'], 'beta-smart-agent.hgj.com': ['beta-apisix.hgj.com'], 'qianxun.hgj.com': ['whale-ingress-ng.hgj.com', 'apisix.hgj.com'] }[window.location.hostname || new URL(window.location.href).hostname] || []).includes(url.hostname) && url.pathname === '/whale-user-center/whale/user/get-user-detail-info') {
+      } else if (({ 'dev-smart-agent.hgj.com': ['iter-apisix.hgj.com', 'dev-apisix.hgj.com'], 'beta-smart-agent.hgj.com': ['beta-apisix.hgj.com'], 'qianxun.hgj.com': ['whale-ingress-ng.hgj.com', 'apisix.hgj.com'], '127.0.0.1': ['127.0.0.1', 'iter-apisix.hgj.com', 'dev-apisix.hgj.com'] }[window.location.hostname || new URL(window.location.href).hostname] || []).includes(url.hostname) && url.pathname === '/whale-user-center/whale/user/get-user-detail-info') {
         void response.clone().json().then(payload => {
           const data = payload?.data ?? payload;
           state.identity = response.ok && [0, 200].includes(payload?.code) && data?.userId ? { userId: String(data.userId), enterpriseId: data.enterpriseDetailResponse?.enterpriseId ? String(data.enterpriseDetailResponse.enterpriseId) : null } : null;

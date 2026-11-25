@@ -1,5 +1,6 @@
 vendor/
 .pi-glla/
+.pi/skills/design-taste-frontend/
 
 skills.local.yaml
 __pycache__/

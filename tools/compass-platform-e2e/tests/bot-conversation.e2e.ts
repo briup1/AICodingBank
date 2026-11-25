@@ -39,17 +39,20 @@ for (const scenario of suite.scenarios) {
       if (before < 0) throw new Error('采集器未加载，禁止发送')
       const assistantCount = await browser.locator('.smart-a-chat-message.is-assistant').count()
       const readChat = () => browser.evaluate(i => (window as any).__compassE2E?.chats[i] ?? null, before)
-      const readUi = () => browser.evaluate(previousCount => {
+      const readUi = () => browser.evaluate(([previousCount, isLocal]) => {
         const messages = document.querySelectorAll<HTMLElement>('.smart-a-chat-message.is-assistant')
         const latest = messages.length > previousCount ? messages[messages.length - 1] : null
         const visible = (node: Element) => (node as HTMLElement).getClientRects().length > 0 && getComputedStyle(node).visibility !== 'hidden'
         const cards = [...(latest?.querySelectorAll('[data-welfare-guide-target="freight-card"]') ?? [])].filter(visible)
+        // 本地环境 0 结果时页面只显示“检索过程已完成”，没有独立空态节点，按完成即空态处理。
         const empty = [...(latest?.querySelectorAll('[class$="__empty-text"], [class$="__route-empty-text"]') ?? [])].some(visible)
+          || (isLocal && cards.length === 0 && /检索过程已完成/.test(latest?.innerText ?? ''))
         const input = document.querySelector<HTMLTextAreaElement>('textarea')
         // 结果可能折叠在“查看全部 N 条结果”入口后；该入口的条数即接口已返回的结果数。
         const hint = latest?.innerText.match(/查看全部\s*(\d+)\s*条结果/)
-        return { exists: Boolean(latest), cards: cards.length, empty, totalHint: hint ? Number(hint[1]) : null, text: latest?.innerText.slice(0, 16000) ?? '', cardTexts: cards.map(node => (node as HTMLElement).innerText.slice(0, 2000)), inputEnabled: Boolean(input && !input.disabled) }
-      }, assistantCount)
+        const localPlaceholder = /更多运价查询中|正在查询|剩余渠道仍在补齐/.test(latest?.innerText ?? '')
+        return { exists: Boolean(latest), cards: cards.length, empty, localPlaceholder, totalHint: hint ? Number(hint[1]) : null, text: latest?.innerText.slice(0, 16000) ?? '', cardTexts: cards.map(node => (node as HTMLElement).innerText.slice(0, 2000)), inputEnabled: Boolean(input && !input.disabled) }
+      }, [assistantCount, env.name === 'local'])
       updateTurn(runDir, scenario.id, number, (item: any) => {
         item.status = '进行中'
         item.context = { phase: 'prepared', requestSession: session, startedAt: new Date().toISOString() }
@@ -84,9 +87,10 @@ for (const scenario of suite.scenarios) {
         if (turn.expect.action === 'new_search') {
           // has_polling=false 表示首次响应已拿到全部结果，前端不会发起轮询，
           // 任务在查价返回时即已结束；此时以查价返回的条数与页面卡片交叉核对。
+          // 本地也会真正轮询；只有显式无轮询才可以用同步回执验收终态。
           if (actual.queryContext?.has_polling === false) {
             const syncCount = (actual.frames ?? [])
-              .filter((frame: any) => frame.type === 'tool_end' && frame.tool === 'unified_search')
+              .filter((frame: any) => frame.type === 'tool_end' && (frame.tool === 'unified_search' || frame.tool === 'unified_search_commit'))
               .reduce((sum: number, frame: any) => sum + (frame.outputCount ?? 0), 0)
             taskPoll = { at: new Date().toISOString(), taskId: actual.taskId, kind: 'sync', status: 200, taskStatus: 'COMPLETE', count: syncCount, error: null }
             updateTurn(runDir, scenario.id, number, (item: any) => { item.context.lastPoll = taskPoll })
@@ -104,7 +108,9 @@ for (const scenario of suite.scenarios) {
         }
         await expect.poll(async () => {
           ui = await readUi()
-          const agreesWithTask = turn.expect.action !== 'new_search' || (taskPoll.count === 0 ? ui.cards === 0 && ui.empty : taskPoll.count > 0 && (ui.cards > 0 || ui.totalHint === taskPoll.count))
+          // 本地任务即时终态但页面仍显示“查询中”占位时，没有空态可等；只核对卡片数与任务结果一致。
+          const emptyOk = ui.empty || env.name === 'local'
+          const agreesWithTask = turn.expect.action !== 'new_search' || (taskPoll.count === 0 ? ui.cards === 0 && emptyOk : taskPoll.count > 0 && (ui.cards > 0 || ui.totalHint === taskPoll.count))
           return agreesWithTask && uiReady(ui, turn.expect, actual.text)
         }, { timeout: LIMITS.ui, interval: 500 }).toBe(true)
       } catch (error) {

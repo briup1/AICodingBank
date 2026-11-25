@@ -80,6 +80,7 @@ else
     --server.port=18080 \
     --rocketmq.name-server=127.0.0.1:19876 \
     --spring.data.redis.database=3 \
+    --chat.limit.enabled=false \
     > "$LT/logs/backend.log" 2>&1 &
   echo "  pid=$! 日志: $LT/logs/backend.log"
   for i in $(seq 1 30); do
