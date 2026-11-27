@@ -51,7 +51,7 @@ class AutoDeliveryTests(unittest.TestCase):
         flow = (FLOW / 'SKILL.md').read_text()
         for contract in ('默认主链', '不叠加第二套流程', '专项方法', '不自动安装'):
             self.assertIn(contract, flow)
-        for name in ('wl-brainstorming', 'wl-writing-plans', 'wl-subagent-driven-development'):
+        for name in ('wl-writing-plans', 'wl-subagent-driven-development'):
             with self.subTest(name=name):
                 skill = (ROOT / f'tools/skills/engineering/{name}/SKILL.md').read_text()
                 description = skill.split('description: ', 1)[1].split('\n', 1)[0]
@@ -65,8 +65,6 @@ class AutoDeliveryTests(unittest.TestCase):
         self.assertIn('显式选择', handoff)
         self.assertNotIn('offer execution through', handoff)
         self.assertIn('不把实施计划冒充方案批准', handoff)
-        brainstorming = (ROOT / 'tools/skills/engineering/wl-brainstorming/SKILL.md').read_text()
-        self.assertIn('does not automatically select', brainstorming)
 
     def test_eight_skills_require_explicit_user_selection(self):
         entries = {e["name"]: e for e in yaml.safe_load((ROOT / "skills.yaml").read_text())["self"]}
@@ -127,7 +125,7 @@ class AutoDeliveryTests(unittest.TestCase):
         self.assertIn('用例', ticket['capability'])
         self.assertNotIn('/list', ticket['capability'])
         self.assertNotIn('G/W/T', ticket['capability'])
-        for name in ('wl-brainstorming', 'wl-writing-plans', 'wl-subagent-driven-development'):
+        for name in ('wl-writing-plans', 'wl-subagent-driven-development'):
             self.assertIn('显式选择', entries[name]['boundary'])
             self.assertIn('非默认', entries[name]['boundary'])
 

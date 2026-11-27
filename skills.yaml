@@ -154,15 +154,6 @@ self:
   tags:
   - 开发流程
   verified: '2026-08-31'
-- name: wl-brainstorming
-  path: tools/skills/engineering/wl-brainstorming
-  capability: 独立设计路线——澄清软件想法并形成经确认、可测试的设计
-  boundary: 非默认，仅用户或项目规则显式选择时使用；普通新功能走wl-auto-delivery，不叠加已有需求/方案流程，不执行实现
-  tags:
-  - 开发流程
-  - 需求分析
-  - 设计
-  verified: '2026-09-01'
 - name: wl-compass-local-test
   path: tools/skills/engineering/wl-compass-local-test
   capability: compass-platform-v3 Dev 本地进程联调——本地起 v3 后端、Web、Bot，连接已授权 Dev 数据与外部依赖

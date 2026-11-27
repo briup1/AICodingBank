@@ -14,7 +14,7 @@ Create an executable implementation plan. Do not implement it.
 ## Preconditions
 
 - Locate repository instructions and the approved design or stable requirements.
-- If material product or architecture decisions remain unresolved, return to the owning requirement/design stage. Use `wl-brainstorming` only if that route was explicitly selected.
+- If material product or architecture decisions remain unresolved, return to the owning requirement/design stage.
 - Establish the current architecture, analogous implementations, testing conventions, and delivery constraints.
 
 ## Impact and scope gate
