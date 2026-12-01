@@ -22,7 +22,7 @@ export function validateRecord(record, env) {
   if (record?.version !== 1 || record.environment !== env || !record.identity?.userId || !(record.identity.enterpriseId === null || typeof record.identity.enterpriseId === 'string') || !Array.isArray(record.storage?.cookies) || !Array.isArray(record.storage?.origins)) throw new Error('AUTH_RECORD_INVALID')
   const appOrigin = {
     dev: 'https://dev-smart-agent.hgj.com',
-    beta: 'https://beta-smart-agent.hgj.com',
+    beta: 'https://beta-qx.hgj.com',
     prod: 'https://qianxun.hgj.com',
     local: 'http://127.0.0.1:9967',
   }[env]

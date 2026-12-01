@@ -15,7 +15,7 @@ async function identity(app,host,enterprise){
 }
 test('真实环境身份路由：Dev iter、Beta apisix、Prod whale-ingress；个人用户允许企业为空',async()=>{
  assert.equal((await identity('https://dev-smart-agent.hgj.com/query','https://iter-apisix.hgj.com',false)).enterpriseId,null)
- assert.equal((await identity('https://beta-smart-agent.hgj.com/query','https://beta-apisix.hgj.com',true)).enterpriseId,'fixture-company')
+ assert.equal((await identity('https://beta-qx.hgj.com/query','https://beta-apisix.hgj.com',true)).enterpriseId,'fixture-company')
  assert.equal((await identity('https://qianxun.hgj.com/query','https://whale-ingress-ng.hgj.com',true)).userId,'fixture-user')
  assert.equal(await identity('https://qianxun.hgj.com/query','https://beta-apisix.hgj.com',true),null)
 })

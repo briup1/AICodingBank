@@ -7,7 +7,7 @@
     ]
   },
   "beta": {
-    "appUrl": "https://beta-smart-agent.hgj.com",
+    "appUrl": "https://beta-qx.hgj.com",
     "loginUrl": "https://beta-login.hgj.com/login/",
     "allowedLoginHosts": [
       "beta-login.hgj.com"

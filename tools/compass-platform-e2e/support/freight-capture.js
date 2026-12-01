@@ -93,7 +93,7 @@
         chat.status = response.status;
         if (!response.ok) chat.error = `chat HTTP ${response.status}`;
         else void parseSse(response.clone(), chat);
-      } else if (({ 'dev-smart-agent.hgj.com': ['iter-apisix.hgj.com', 'dev-apisix.hgj.com'], 'beta-smart-agent.hgj.com': ['beta-apisix.hgj.com'], 'qianxun.hgj.com': ['whale-ingress-ng.hgj.com', 'apisix.hgj.com'], '127.0.0.1': ['127.0.0.1', 'iter-apisix.hgj.com', 'dev-apisix.hgj.com'] }[window.location.hostname || new URL(window.location.href).hostname] || []).includes(url.hostname) && url.pathname === '/whale-user-center/whale/user/get-user-detail-info') {
+      } else if (({ 'dev-smart-agent.hgj.com': ['iter-apisix.hgj.com', 'dev-apisix.hgj.com'], 'beta-qx.hgj.com': ['beta-apisix.hgj.com'], 'qianxun.hgj.com': ['whale-ingress-ng.hgj.com', 'apisix.hgj.com'], '127.0.0.1': ['127.0.0.1', 'iter-apisix.hgj.com', 'dev-apisix.hgj.com'] }[window.location.hostname || new URL(window.location.href).hostname] || []).includes(url.hostname) && url.pathname === '/whale-user-center/whale/user/get-user-detail-info') {
         void response.clone().json().then(payload => {
           const data = payload?.data ?? payload;
           state.identity = response.ok && [0, 200].includes(payload?.code) && data?.userId ? { userId: String(data.userId), enterpriseId: data.enterpriseDetailResponse?.enterpriseId ? String(data.enterpriseDetailResponse.enterpriseId) : null } : null;
